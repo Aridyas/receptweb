@@ -1,0 +1,60 @@
+<%- include('partials/header') %>
+
+<div class="page-header">
+  <h1>Data Pelanggan</h1>
+  <a href="/transaksi/baru" class="btn btn-cta">+ Transaksi Baru</a>
+</div>
+
+<div class="card">
+  <form method="GET" action="/pelanggan" class="filter-bar">
+    <div class="form-group" style="flex:1">
+      <label for="q">Cari Pelanggan</label>
+      <input id="q" name="q" type="text" value="<%= q %>" placeholder="Ketik nama atau nomor HP...">
+    </div>
+    <button type="submit" class="btn btn-primary">Cari</button>
+    <% if (q) { %>
+      <a href="/pelanggan" class="btn btn-secondary">Reset</a>
+    <% } %>
+  </form>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nama</th>
+          <th>No. HP</th>
+          <th>JK</th>
+          <th>Usia</th>
+          <th>Alamat</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (customers.length === 0) { %>
+          <tr>
+            <td colspan="7" class="muted">Belum ada data pelanggan yang sesuai.</td>
+          </tr>
+        <% } %>
+        <% customers.forEach((c) => { %>
+          <tr>
+            <td><a href="/pelanggan/<%= encodeURIComponent(c.id_pelanggan) %>"><%= c.id_pelanggan %></a></td>
+            <td><a href="/pelanggan/<%= encodeURIComponent(c.id_pelanggan) %>"><strong><%= c.nama %></strong></a></td>
+            <td><%= c.no_hp %></td>
+            <td><%= c.jenis_kelamin %></td>
+            <td><%= c.usia !== null && c.usia !== undefined ? c.usia + ' th' : '-' %></td>
+            <td><%= c.alamat || '-' %></td>
+            <td class="actions-inline">
+              <a href="/pelanggan/<%= encodeURIComponent(c.id_pelanggan) %>" class="btn btn-secondary btn-sm">Detail</a>
+              <a href="/pelanggan/<%= encodeURIComponent(c.id_pelanggan) %>/edit" class="btn btn-secondary btn-sm">Ubah</a>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

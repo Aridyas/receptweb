@@ -1,0 +1,81 @@
+<%- include('partials/header') %>
+
+<div class="page-header no-print">
+  <h1>Struk Transaksi</h1>
+  <div class="actions-inline">
+    <button type="button" class="btn btn-cta" onclick="window.print()">Cetak</button>
+    <a href="/transaksi/baru" class="btn btn-primary">+ Transaksi Baru</a>
+    <a href="/transaksi" class="btn btn-secondary">Daftar Transaksi</a>
+  </div>
+</div>
+
+<div class="receipt-container">
+  <div class="receipt-paper">
+    <div class="receipt-center">AFDHOL BEKAM &amp; THERAPY</div>
+    <div class="receipt-sep"></div>
+
+    <div class="receipt-row">
+      <span>No: <%= trx.kode_referensi %></span>
+      <span>Tgl: <%= formatDateTime(trx.tanggal) %></span>
+    </div>
+    <div class="receipt-row">
+      <span>Kasir: <%= trx.nama_kasir || '-' %></span>
+      <span>Pelanggan: <%= trx.nama_pelanggan %></span>
+    </div>
+    <% if (trx.tanggal_janji || trx.sesi) { %>
+      <div class="receipt-row">
+        <span>Janji: <%= trx.tanggal_janji ? formatDateOnly(trx.tanggal_janji) : '-' %></span>
+        <span><%= trx.sesi || '' %></span>
+      </div>
+    <% } %>
+
+    <div class="receipt-sep"></div>
+
+    <% lines.forEach((item) => {
+         const hargaSatuan = Number(item.harga_satuan || 0);
+         const qty = Number(item.quantity || 0);
+         const extra = Number(item.biaya_tambahan || 0);
+         const diskon = Number(item.diskon || 0);
+         const subtotal = hargaSatuan * qty;
+    %>
+      <div class="receipt-item">
+        <div><%= item.nama_layanan %> (<%= item.nama_terapis %>)</div>
+        <div class="receipt-row receipt-indent">
+          <span><%= qty %> x <%= formatRupiah(hargaSatuan) %></span>
+          <span><%= formatRupiah(subtotal) %></span>
+        </div>
+        <% if (extra > 0) { %>
+          <div class="receipt-row receipt-indent">
+            <span>Biaya Tambahan</span>
+            <span>+<%= formatRupiah(extra) %></span>
+          </div>
+        <% } %>
+        <% if (diskon > 0) { %>
+          <div class="receipt-row receipt-indent">
+            <span>Diskon</span>
+            <span>-<%= formatRupiah(diskon) %></span>
+          </div>
+        <% } %>
+        <% if (item.catatan) { %>
+          <div class="receipt-indent receipt-note">Catatan: <%= item.catatan %></div>
+        <% } %>
+      </div>
+    <% }) %>
+
+    <div class="receipt-sep"></div>
+
+    <div class="receipt-row" style="font-weight:700">
+      <span>TOTAL</span>
+      <span><%= formatRupiah(trx.total_biaya) %></span>
+    </div>
+    <div class="receipt-row">
+      <span>Metode: <%= trx.metode_pembayaran %></span>
+      <span>Status: <%= trx.status %></span>
+    </div>
+
+    <div class="receipt-sep"></div>
+    <div class="receipt-center">Terima kasih</div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

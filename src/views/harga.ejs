@@ -1,0 +1,101 @@
+<%- include('partials/header') %>
+
+<div class="page-header">
+  <h1>Daftar &amp; Riwayat Harga Layanan</h1>
+</div>
+
+<div class="card">
+  <h2>Daftar Harga Saat Ini</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Kode</th>
+          <th>Nama Layanan</th>
+          <th class="text-right">Harga Saat Ini</th>
+          <% if (user && user.role === 'Admin') { %>
+            <th>Ubah Harga (Admin)</th>
+          <% } %>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (services.length === 0) { %>
+          <tr>
+            <td colspan="<%= user && user.role === 'Admin' ? 4 : 3 %>" class="muted">Belum ada layanan terdaftar.</td>
+          </tr>
+        <% } %>
+        <% services.forEach((s) => { %>
+          <tr>
+            <td><strong><%= s.kode_layanan %></strong></td>
+            <td><%= s.nama_layanan %></td>
+            <td class="text-right"><%= formatRupiah(s.harga) %></td>
+            <% if (user && user.role === 'Admin') { %>
+              <td>
+                <form method="POST" action="/harga/<%= encodeURIComponent(s.kode_layanan) %>" class="actions-inline" style="margin:0">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input name="harga_baru" type="number" min="1" step="1000" value="<%= Math.round(Number(s.harga)) %>" style="width:140px" required>
+                  <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+                </form>
+              </td>
+            <% } %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header-row">
+    <h2>Riwayat Perubahan Harga</h2>
+    <% if (user && user.role === 'Admin' && history.length > 0) { %>
+      <form method="POST" action="/harga/riwayat/hapus-semua" style="margin:0" onsubmit="return confirm('Yakin ingin menghapus SEMUA riwayat perubahan harga?')">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn-danger btn-sm">Hapus Semua Riwayat</button>
+      </form>
+    <% } %>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>Layanan</th>
+          <th class="text-right">Harga Lama</th>
+          <th class="text-right">Harga Baru</th>
+          <th>Diubah Oleh</th>
+          <% if (user && user.role === 'Admin') { %>
+            <th>Aksi</th>
+          <% } %>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (history.length === 0) { %>
+          <tr>
+            <td colspan="<%= user && user.role === 'Admin' ? 6 : 5 %>" class="muted">Belum ada catatan perubahan harga.</td>
+          </tr>
+        <% } %>
+        <% history.forEach((h) => { %>
+          <tr>
+            <td><%= formatDateTime(h.tanggal) %></td>
+            <td><%= h.kode_layanan %> - <%= h.nama_layanan %></td>
+            <td class="text-right"><%= h.harga_lama !== null && h.harga_lama !== undefined ? formatRupiah(h.harga_lama) : '-' %></td>
+            <td class="text-right"><strong><%= formatRupiah(h.harga_baru) %></strong></td>
+            <td><%= h.nama_pengguna || 'Sistem (Awal)' %></td>
+            <% if (user && user.role === 'Admin') { %>
+              <td>
+                <form method="POST" action="/harga/riwayat/<%= h.id_riwayat %>/hapus" style="margin:0" onsubmit="return confirm('Hapus catatan riwayat harga ini?')">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                </form>
+              </td>
+            <% } %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

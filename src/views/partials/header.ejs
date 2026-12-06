@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - Afdhol Bekam &amp; Therapy</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<% if (user) { %>
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <a href="/transaksi" class="brand">Afdhol Bekam &amp; Therapy</a>
+      <nav class="nav" aria-label="Navigasi Utama">
+        <a href="/transaksi/baru" class="<%= currentPath === '/transaksi/baru' ? 'active' : '' %>">Transaksi Baru</a>
+        <a href="/transaksi" class="<%= currentPath === '/transaksi' ? 'active' : '' %>">Transaksi</a>
+        <a href="/pelanggan" class="<%= currentPath.startsWith('/pelanggan') ? 'active' : '' %>">Pelanggan</a>
+        <a href="/terapis" class="<%= currentPath.startsWith('/terapis') ? 'active' : '' %>">Terapis</a>
+        <a href="/harga" class="<%= currentPath.startsWith('/harga') ? 'active' : '' %>">Harga</a>
+      </nav>
+      <div class="user-box">
+        <span><%= user.nama %> <span class="badge"><%= user.role %></span></span>
+        <form method="POST" action="/logout" style="margin:0">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="btn btn-secondary btn-sm">Keluar</button>
+        </form>
+      </div>
+    </div>
+  </header>
+<% } %>
+  <main class="container">
+<% if (flash) { %>
+    <div class="alert <%= flash.type === 'error' ? 'alert-error' : 'alert-success' %> no-print">
+      <%= flash.text %>
+    </div>
+<% } %>

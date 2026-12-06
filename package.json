@@ -1,0 +1,21 @@
+{
+  "name": "afdhol-receptionist",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
+    "migrate": "node -e \"require('dotenv').config(); const fs=require('fs'), path=require('path'), {Pool}=require('pg'); const p=new Pool({connectionString:process.env.DATABASE_URL}); (async()=>{const files=fs.readdirSync('migrations').filter(f=>f.endsWith('.sql')&&f!=='000_init.sql').sort(); for(const f of files){await p.query(fs.readFileSync(path.join('migrations',f),'utf8')); console.log('Migrasi OK:',f);} await p.end();})().catch(e=>{console.error('Migrasi gagal:',e.message); process.exit(1);});\"",
+    "seed": "node scripts/seed_passwords.js",
+    "seed:mock": "node scripts/seed_mock_data.js"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "pg": "^8.13.1"
+  }
+}

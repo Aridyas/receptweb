@@ -1,0 +1,467 @@
+<%- include('partials/header') %>
+
+<div class="page-header">
+  <h1>Transaksi Baru &amp; Pendaftaran Janji</h1>
+  <div class="actions-inline">
+    <a href="/transaksi" class="btn btn-secondary">Kembali</a>
+  </div>
+</div>
+
+<div id="therapist-warning" class="alert alert-warning <%= noScheduledTherapist ? '' : 'is-hidden' %>">
+  <% if (adminOverrideActive) { %>
+    Peringatan: Tidak ada terapis yang terjadwal untuk tanggal ini (<%= namaHari %>). Mode Admin aktif: Anda dapat memilih terapis dari seluruh daftar terapis.
+  <% } else { %>
+    Peringatan: Tidak ada terapis yang terjadwal untuk tanggal ini (<%= namaHari %>). Silakan pilih tanggal lain atau hubungi Admin.
+  <% } %>
+</div>
+
+<div class="card">
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <form method="POST" action="/transaksi" id="trx-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="id_pelanggan" id="id_pelanggan" value="<%= customerForm.id_pelanggan %>">
+
+    <h2>Identitas Pasien / Pelanggan</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="nama_pelanggan">Nama Lengkap *</label>
+        <input
+          id="nama_pelanggan"
+          name="nama_pelanggan"
+          type="text"
+          list="daftar-pelanggan"
+          value="<%= customerForm.nama %>"
+          placeholder="Ketik nama pasien baru atau pilih saran..."
+          autocomplete="off"
+          required
+        >
+        <datalist id="daftar-pelanggan">
+          <% customers.forEach((c) => { %>
+            <option value="<%= c.nama %>" data-id="<%= c.id_pelanggan %>" label="<%= c.nama %> (<%= c.no_hp %> - <%= c.id_pelanggan %>)"></option>
+          <% }) %>
+        </datalist>
+        <small id="pelanggan-status" class="muted">Ketik nama pasien terdaftar untuk mengisi otomatis seluruh data pasien.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="no_hp_pelanggan">Nomor HP *</label>
+        <input id="no_hp_pelanggan" name="no_hp_pelanggan" type="text" value="<%= customerForm.no_hp %>" placeholder="08xxxxxxxxxx" required>
+      </div>
+
+      <div class="form-group">
+        <label for="usia_pelanggan">Usia (tahun) *</label>
+        <input id="usia_pelanggan" name="usia_pelanggan" type="number" min="0" step="1" value="<%= customerForm.usia %>" placeholder="Contoh: 35" required>
+      </div>
+
+      <div class="form-group">
+        <label for="jenis_kelamin_pelanggan">Jenis Kelamin *</label>
+        <select id="jenis_kelamin_pelanggan" name="jenis_kelamin_pelanggan" required>
+          <option value="L" <%= customerForm.jenis_kelamin === 'L' ? 'selected' : '' %>>Laki-laki (L)</option>
+          <option value="P" <%= customerForm.jenis_kelamin === 'P' ? 'selected' : '' %>>Perempuan (P)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label for="alamat_pelanggan">Alamat</label>
+        <input id="alamat_pelanggan" name="alamat_pelanggan" type="text" value="<%= customerForm.alamat %>" placeholder="Alamat tempat tinggal">
+      </div>
+      <div class="form-group">
+        <label for="riwayat_penyakit_pelanggan">Riwayat Penyakit / Keluhan</label>
+        <input id="riwayat_penyakit_pelanggan" name="riwayat_penyakit_pelanggan" type="text" value="<%= customerForm.riwayat_penyakit %>" placeholder="Contoh: Asam urat, tensi tinggi">
+      </div>
+      <div class="form-group">
+        <label for="catatan_tambahan_pelanggan">Catatan Tambahan Pasien</label>
+        <input id="catatan_tambahan_pelanggan" name="catatan_tambahan_pelanggan" type="text" value="<%= customerForm.catatan_tambahan %>" placeholder="Catatan khusus pasien">
+      </div>
+    </div>
+
+    <h2 style="margin-top:16px">Jadwal Janji &amp; Pembayaran</h2>
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label for="tanggal_janji">Tanggal Janji Temu *</label>
+        <input id="tanggal_janji" name="tanggal_janji" type="date" value="<%= selectedTanggal %>" required>
+      </div>
+
+      <div class="form-group">
+        <label for="sesi">Sesi Praktik *</label>
+        <select id="sesi" name="sesi" required>
+          <% SESI_LIST.forEach((s) => { %>
+            <option value="<%= s.key %>" <%= selectedSesi === s.key ? 'selected' : '' %>><%= s.label %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="metode_pembayaran">Metode Pembayaran *</label>
+        <select id="metode_pembayaran" name="metode_pembayaran" required>
+          <option value="Cash" <%= selectedMetode === 'Cash' ? 'selected' : '' %>>Cash</option>
+          <option value="EDC BRI" <%= selectedMetode === 'EDC BRI' ? 'selected' : '' %>>EDC BRI</option>
+          <option value="Bank Transfer" <%= selectedMetode === 'Bank Transfer' ? 'selected' : '' %>>Bank Transfer</option>
+        </select>
+      </div>
+    </div>
+
+    <h2 style="margin-top:12px">Rincian Layanan (<span id="schedule-heading"><%= namaHari %>, <%= selectedDate %></span>)</h2>
+
+    <div id="lines-container">
+      <% submittedLines.forEach((line, idx) => {
+           const isCustom = line.kode_layanan === '__CUSTOM__';
+      %>
+        <div class="line-card trx-line-row">
+          <div class="line-card-header">
+            <strong class="line-title">Layanan #<%= idx + 1 %></strong>
+            <div class="actions-inline">
+              <span class="muted">Subtotal: <strong class="line-subtotal">Rp 0</strong></span>
+              <button type="button" class="btn btn-danger btn-sm remove-line">Hapus</button>
+            </div>
+          </div>
+
+          <div class="line-grid">
+            <div class="form-group">
+              <label>Layanan *</label>
+              <select name="kode_layanan" class="svc-select" required>
+                <option value="" data-price="0">-- Pilih Layanan --</option>
+                <% services.forEach((s) => { %>
+                  <option value="<%= s.kode_layanan %>" data-price="<%= Number(s.harga) %>" <%= line.kode_layanan === s.kode_layanan ? 'selected' : '' %>>
+                    <%= s.kode_layanan %> - <%= s.nama_layanan %> (<%= formatRupiah(s.harga) %>)
+                  </option>
+                <% }) %>
+                <option value="__CUSTOM__" data-price="0" <%= isCustom ? 'selected' : '' %>>-- Layanan Kustom (Harga Manual) --</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Terapis *</label>
+              <select name="id_terapis" class="therapist-select" data-selected="<%= line.id_terapis || '' %>" required>
+                <option value="">-- Pilih Terapis --</option>
+                <% therapists.forEach((t) => { %>
+                  <option value="<%= t.id_terapis %>" <%= line.id_terapis === t.id_terapis ? 'selected' : '' %>>
+                    <%= t.nama %><%= t.jam_mulai ? ' (' + String(t.jam_mulai).slice(0,5) + '-' + String(t.jam_selesai).slice(0,5) + ')' : '' %>
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Qty *</label>
+              <input name="quantity" type="number" class="qty-input" min="1" step="1" value="<%= line.quantity || 1 %>" required>
+            </div>
+
+            <div class="form-group">
+              <label>Biaya Tambahan (Rp)</label>
+              <input name="biaya_tambahan" type="number" class="extra-input" min="0" step="1000" value="<%= line.biaya_tambahan !== undefined ? line.biaya_tambahan : 0 %>" required>
+            </div>
+
+            <div class="form-group">
+              <label>Diskon (Rp)</label>
+              <input name="diskon" type="number" class="diskon-input" min="0" step="1000" value="<%= line.diskon !== undefined ? line.diskon : 0 %>" required>
+            </div>
+          </div>
+
+          <div class="custom-fields form-grid <%= isCustom ? '' : 'is-hidden' %>">
+            <div class="form-group">
+              <label>Nama Layanan Kustom *</label>
+              <input name="nama_layanan_kustom" type="text" class="custom-name-input" maxlength="100" value="<%= line.nama_layanan_kustom || '' %>" placeholder="Contoh: Terapi Bekam Khusus" <%= isCustom ? 'required' : '' %>>
+            </div>
+            <div class="form-group">
+              <label>Harga Kustom (Rp) *</label>
+              <input name="harga_kustom" type="number" class="custom-price-input" min="0" step="1000" value="<%= line.harga_kustom !== undefined ? line.harga_kustom : '' %>" placeholder="Contoh: 120000" <%= isCustom ? 'required' : '' %>>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0">
+            <label>Catatan Layanan (opsional)</label>
+            <input name="catatan" type="text" class="note-input" value="<%= line.catatan || '' %>" placeholder="Contoh: Tambah kop 4 titik, fokus pundak">
+          </div>
+        </div>
+      <% }) %>
+    </div>
+
+    <div class="total-bar">
+      <span>Perkiraan Total</span>
+      <strong id="grand-total">Rp 0</strong>
+    </div>
+
+    <div class="actions-inline" style="margin-top:16px;justify-content:space-between">
+      <button type="button" id="add-line" class="btn btn-secondary">+ Tambah Layanan</button>
+      <button type="submit" id="submit-btn" class="btn btn-cta" <%= therapists.length === 0 ? 'disabled' : '' %>>Simpan &amp; Cetak Struk</button>
+    </div>
+  </form>
+</div>
+
+<script type="application/json" id="customers-data"><%- JSON.stringify(customers).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="schedule-data"><%- JSON.stringify({ selectedDate, namaHari, therapists, therapistHours, bookedBySession, sesiList: SESI_LIST, noScheduledTherapist, adminOverrideActive }).replace(/</g, '\\u003c') %></script>
+
+<script>
+(function () {
+  var customersList = JSON.parse(document.getElementById('customers-data').textContent || '[]');
+  var scheduleState = JSON.parse(document.getElementById('schedule-data').textContent || '{}');
+
+  var customerMap = new Map();
+  customersList.forEach(function (c) {
+    if (c && c.nama) {
+      customerMap.set(c.nama.trim().toLowerCase(), c);
+    }
+  });
+
+  var namaInput = document.getElementById('nama_pelanggan');
+  var idInput = document.getElementById('id_pelanggan');
+  var noHpInput = document.getElementById('no_hp_pelanggan');
+  var usiaInput = document.getElementById('usia_pelanggan');
+  var jkInput = document.getElementById('jenis_kelamin_pelanggan');
+  var alamatInput = document.getElementById('alamat_pelanggan');
+  var riwayatInput = document.getElementById('riwayat_penyakit_pelanggan');
+  var catatanCustInput = document.getElementById('catatan_tambahan_pelanggan');
+  var statusEl = document.getElementById('pelanggan-status');
+
+  var tanggalInput = document.getElementById('tanggal_janji');
+  var sesiSelect = document.getElementById('sesi');
+  var warningBox = document.getElementById('therapist-warning');
+  var scheduleHeading = document.getElementById('schedule-heading');
+  var submitBtn = document.getElementById('submit-btn');
+
+  var container = document.getElementById('lines-container');
+  var addBtn = document.getElementById('add-line');
+  var grandTotalEl = document.getElementById('grand-total');
+
+  var lastMatchedId = idInput.value || '';
+
+  function syncCustomerMatch(isInit) {
+    var typed = namaInput.value.trim();
+    if (!typed) {
+      idInput.value = '';
+      if (!isInit && lastMatchedId) {
+        noHpInput.value = '';
+        usiaInput.value = '';
+        jkInput.value = 'L';
+        alamatInput.value = '';
+        riwayatInput.value = '';
+        catatanCustInput.value = '';
+      }
+      lastMatchedId = '';
+      statusEl.textContent = 'Ketik nama pasien terdaftar untuk mengisi otomatis seluruh data pasien.';
+      return;
+    }
+
+    var matched = customerMap.get(typed.toLowerCase()) || null;
+    if (matched) {
+      idInput.value = matched.id_pelanggan;
+      if (!isInit && matched.id_pelanggan !== lastMatchedId) {
+        noHpInput.value = matched.no_hp || '';
+        usiaInput.value = matched.usia !== null && matched.usia !== undefined ? String(matched.usia) : '';
+        jkInput.value = matched.jenis_kelamin === 'P' ? 'P' : 'L';
+        alamatInput.value = matched.alamat || '';
+        riwayatInput.value = matched.riwayat_penyakit || '';
+        catatanCustInput.value = matched.catatan_tambahan || '';
+      }
+      lastMatchedId = matched.id_pelanggan;
+      statusEl.textContent = 'Pelanggan terdaftar (' + matched.id_pelanggan + ') — data otomatis diisi.';
+    } else {
+      idInput.value = '';
+      if (!isInit && lastMatchedId) {
+        noHpInput.value = '';
+        usiaInput.value = '';
+        jkInput.value = 'L';
+        alamatInput.value = '';
+        riwayatInput.value = '';
+        catatanCustInput.value = '';
+      }
+      lastMatchedId = '';
+      statusEl.textContent = 'Pasien baru — identitas akan tersimpan otomatis saat transaksi dibuat.';
+    }
+  }
+
+  namaInput.addEventListener('input', function () { syncCustomerMatch(false); });
+  namaInput.addEventListener('change', function () { syncCustomerMatch(false); });
+
+  function getSelectedSesiObj() {
+    var key = sesiSelect.value;
+    var list = scheduleState.sesiList || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].key === key) return list[i];
+    }
+    return null;
+  }
+
+  function refreshTherapistDropdowns() {
+    var selectedSesi = sesiSelect.value;
+    var sesiObj = getSelectedSesiObj();
+    var bookedMap = (scheduleState.bookedBySession && scheduleState.bookedBySession[selectedSesi]) || {};
+    var therapists = scheduleState.therapists || [];
+    var hoursMap = scheduleState.therapistHours || {};
+
+    if (scheduleHeading) {
+      scheduleHeading.textContent = (scheduleState.namaHari || '') + ', ' + (scheduleState.selectedDate || '');
+    }
+
+    if (warningBox) {
+      if (scheduleState.noScheduledTherapist) {
+        warningBox.classList.remove('is-hidden');
+        warningBox.textContent = scheduleState.adminOverrideActive
+          ? 'Peringatan: Tidak ada terapis yang terjadwal untuk tanggal ini (' + scheduleState.namaHari + '). Mode Admin aktif: Anda dapat memilih terapis dari seluruh daftar terapis.'
+          : 'Peringatan: Tidak ada terapis yang terjadwal untuk tanggal ini (' + scheduleState.namaHari + '). Silakan pilih tanggal lain atau hubungi Admin.';
+      } else {
+        warningBox.classList.add('is-hidden');
+      }
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = therapists.length === 0;
+    }
+
+    container.querySelectorAll('.therapist-select').forEach(function (sel) {
+      var prev = sel.value || sel.getAttribute('data-selected') || '';
+      sel.removeAttribute('data-selected');
+      sel.innerHTML = '';
+
+      var blankOpt = document.createElement('option');
+      blankOpt.value = '';
+      blankOpt.textContent = '-- Pilih Terapis --';
+      sel.appendChild(blankOpt);
+
+      var restored = false;
+      therapists.forEach(function (t) {
+        var opt = document.createElement('option');
+        opt.value = t.id_terapis;
+
+        var h = hoursMap[t.id_terapis] || null;
+        var outside = !!(h && sesiObj && (h.jam_mulai > sesiObj.start || h.jam_selesai < sesiObj.end));
+        var bookedBy = bookedMap[t.id_terapis] || '';
+
+        if (bookedBy) {
+          opt.disabled = true;
+          opt.textContent = t.nama + ' [Terisi - ' + bookedBy + ']';
+        } else if (outside) {
+          opt.disabled = true;
+          opt.textContent = t.nama + ' [Di luar jam ' + h.jam_mulai + '-' + h.jam_selesai + ']';
+        } else {
+          opt.textContent = t.nama + (h ? ' (' + h.jam_mulai + '-' + h.jam_selesai + ')' : '');
+          if (t.id_terapis === prev) {
+            opt.selected = true;
+            restored = true;
+          }
+        }
+        sel.appendChild(opt);
+      });
+
+      if (!restored) {
+        sel.value = '';
+      }
+    });
+  }
+
+  tanggalInput.addEventListener('change', function () {
+    var val = tanggalInput.value;
+    if (!val) return;
+    fetch('/transaksi/ketersediaan?tanggal=' + encodeURIComponent(val), {
+      headers: { Accept: 'application/json' }
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        scheduleState.selectedDate = data.selectedDate;
+        scheduleState.namaHari = data.namaHari;
+        scheduleState.therapists = data.therapists || [];
+        scheduleState.therapistHours = data.therapistHours || {};
+        scheduleState.bookedBySession = data.bookedBySession || {};
+        scheduleState.noScheduledTherapist = !!data.noScheduledTherapist;
+        scheduleState.adminOverrideActive = !!data.adminOverrideActive;
+        refreshTherapistDropdowns();
+      })
+      .catch(function () {
+        // Biarkan validasi server menangani jika gagal memuat pratinjau
+      });
+  });
+
+  sesiSelect.addEventListener('change', refreshTherapistDropdowns);
+
+  function formatRp(n) {
+    return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+  }
+
+  function syncRowState(row) {
+    var svc = row.querySelector('.svc-select');
+    var customBox = row.querySelector('.custom-fields');
+    var customName = row.querySelector('.custom-name-input');
+    var customPrice = row.querySelector('.custom-price-input');
+    var isCustom = svc.value === '__CUSTOM__';
+
+    if (isCustom) {
+      customBox.classList.remove('is-hidden');
+      customName.setAttribute('required', 'required');
+      customPrice.setAttribute('required', 'required');
+    } else {
+      customBox.classList.add('is-hidden');
+      customName.removeAttribute('required');
+      customPrice.removeAttribute('required');
+    }
+  }
+
+  function recalc() {
+    var rows = container.querySelectorAll('.trx-line-row');
+    var total = 0;
+    rows.forEach(function (row, idx) {
+      row.querySelector('.line-title').textContent = 'Layanan #' + (idx + 1);
+      syncRowState(row);
+
+      var svc = row.querySelector('.svc-select');
+      var price = 0;
+      if (svc.value === '__CUSTOM__') {
+        price = Number(row.querySelector('.custom-price-input').value) || 0;
+      } else {
+        var opt = svc.options[svc.selectedIndex];
+        price = Number(opt ? opt.getAttribute('data-price') : 0) || 0;
+      }
+
+      var qty = Number(row.querySelector('.qty-input').value) || 0;
+      var extra = Number(row.querySelector('.extra-input').value) || 0;
+      var diskon = Number(row.querySelector('.diskon-input').value) || 0;
+      var sub = price * qty + extra - diskon;
+
+      row.querySelector('.line-subtotal').textContent = formatRp(sub);
+      total += sub;
+    });
+    grandTotalEl.textContent = formatRp(total);
+  }
+
+  container.addEventListener('change', recalc);
+  container.addEventListener('input', recalc);
+
+  container.addEventListener('click', function (e) {
+    if (!e.target.classList.contains('remove-line')) return;
+    var rows = container.querySelectorAll('.trx-line-row');
+    if (rows.length <= 1) return;
+    e.target.closest('.trx-line-row').remove();
+    recalc();
+  });
+
+  addBtn.addEventListener('click', function () {
+    var first = container.querySelector('.trx-line-row');
+    var clone = first.cloneNode(true);
+    clone.querySelectorAll('select').forEach(function (s) { s.selectedIndex = 0; });
+    clone.querySelector('.custom-name-input').value = '';
+    clone.querySelector('.custom-price-input').value = '';
+    clone.querySelector('.qty-input').value = 1;
+    clone.querySelector('.extra-input').value = 0;
+    clone.querySelector('.diskon-input').value = 0;
+    clone.querySelector('.note-input').value = '';
+    clone.querySelector('.line-subtotal').textContent = 'Rp 0';
+    container.appendChild(clone);
+    refreshTherapistDropdowns();
+    recalc();
+  });
+
+  syncCustomerMatch(true);
+  refreshTherapistDropdowns();
+  recalc();
+})();
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,104 @@
+<%- include('partials/header') %>
+
+<div class="page-header">
+  <h1>Detail Pelanggan</h1>
+  <div class="actions-inline">
+    <a href="/transaksi/baru?id_pelanggan=<%= encodeURIComponent(customer.id_pelanggan) %>" class="btn btn-cta">+ Buat Transaksi</a>
+    <a href="/pelanggan/<%= encodeURIComponent(customer.id_pelanggan) %>/edit" class="btn btn-primary">Ubah Data</a>
+    <a href="/pelanggan" class="btn btn-secondary">Kembali</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Profil: <%= customer.nama %> (<%= customer.id_pelanggan %>)</h2>
+  <div class="detail-grid">
+    <div class="detail-item">
+      <strong>Nomor HP</strong>
+      <span><%= customer.no_hp %></span>
+    </div>
+    <div class="detail-item">
+      <strong>Jenis Kelamin</strong>
+      <span><%= customer.jenis_kelamin === 'L' ? 'Laki-laki (L)' : 'Perempuan (P)' %></span>
+    </div>
+    <div class="detail-item">
+      <strong>Usia</strong>
+      <span><%= customer.usia !== null && customer.usia !== undefined ? customer.usia + ' tahun' : '-' %></span>
+    </div>
+    <div class="detail-item">
+      <strong>Alamat</strong>
+      <span><%= customer.alamat || '-' %></span>
+    </div>
+    <div class="detail-item">
+      <strong>Riwayat Penyakit</strong>
+      <span><%= customer.riwayat_penyakit || '-' %></span>
+    </div>
+    <div class="detail-item">
+      <strong>Catatan Tambahan</strong>
+      <span><%= customer.catatan_tambahan || '-' %></span>
+    </div>
+  </div>
+
+  <% if (trxCount === 0) { %>
+    <form method="POST" action="/pelanggan/<%= encodeURIComponent(customer.id_pelanggan) %>/hapus" style="margin-top:16px" onsubmit="return confirm('Yakin ingin menghapus pelanggan ini?')">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn btn-danger btn-sm">Hapus Pelanggan</button>
+    </form>
+  <% } %>
+</div>
+
+<div class="card">
+  <h2>Riwayat Transaksi</h2>
+  <p class="muted">Jumlah transaksi: <strong><%= trxCount %></strong> | Total belanja: <strong><%= formatRupiah(totalSpend) %></strong></p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>No. Referensi</th>
+          <th>Waktu</th>
+          <th>Jadwal / Sesi</th>
+          <th>Layanan</th>
+          <th>Metode</th>
+          <th>Status</th>
+          <th class="text-right">Total</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (transactions.length === 0) { %>
+          <tr>
+            <td colspan="8" class="muted">Pelanggan ini belum memiliki transaksi.</td>
+          </tr>
+        <% } %>
+        <% transactions.forEach((t) => { %>
+          <tr>
+            <td><a href="/struk/<%= encodeURIComponent(t.kode_referensi) %>"><strong><%= t.kode_referensi %></strong></a></td>
+            <td><%= formatDateTime(t.tanggal) %></td>
+            <td>
+              <% if (t.tanggal_janji || t.sesi) { %>
+                <div><%= t.tanggal_janji ? formatDateOnly(t.tanggal_janji) : '-' %></div>
+                <small class="muted"><%= t.sesi || '' %></small>
+              <% } else { %>
+                <span class="muted">-</span>
+              <% } %>
+            </td>
+            <td><%= t.layanan_list || '-' %></td>
+            <td><%= t.metode_pembayaran %></td>
+            <td><span class="badge badge-success"><%= t.status %></span></td>
+            <td class="text-right"><%= formatRupiah(t.total_biaya) %></td>
+            <td class="actions-inline">
+              <a href="/struk/<%= encodeURIComponent(t.kode_referensi) %>" class="btn btn-secondary btn-sm">Struk</a>
+              <form method="POST" action="/transaksi/<%= encodeURIComponent(t.kode_referensi) %>/hapus" style="margin:0" onsubmit="return confirm('Yakin ingin menghapus transaksi ini?')">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="redirect_to" value="/pelanggan/<%= customer.id_pelanggan %>">
+                <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

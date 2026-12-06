@@ -1,0 +1,112 @@
+<%- include('partials/header') %>
+
+<div class="page-header">
+  <h1>Daftar Transaksi</h1>
+  <a href="/transaksi/baru" class="btn btn-cta">+ Transaksi Baru</a>
+</div>
+
+<div class="card">
+  <form method="GET" action="/transaksi" class="filter-bar">
+    <div class="form-group">
+      <label for="dari">Dari Tanggal</label>
+      <input id="dari" name="dari" type="date" value="<%= filters.dari %>">
+    </div>
+    <div class="form-group">
+      <label for="sampai">Sampai Tanggal</label>
+      <input id="sampai" name="sampai" type="date" value="<%= filters.sampai %>">
+    </div>
+    <div class="form-group">
+      <label for="metode">Metode</label>
+      <select id="metode" name="metode">
+        <option value="">Semua Metode</option>
+        <% metodeList.forEach((m) => { %>
+          <option value="<%= m %>" <%= filters.metode === m ? 'selected' : '' %>><%= m %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">Semua Status</option>
+        <% statusList.forEach((s) => { %>
+          <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
+        <% }) %>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="/transaksi" class="btn btn-secondary">Reset</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header-row">
+    <h2>Riwayat Transaksi</h2>
+    <% if (transactions.length > 0) { %>
+      <form method="POST" action="/transaksi/hapus-semua" style="margin:0" onsubmit="return confirm('Yakin ingin menghapus SEMUA riwayat transaksi? Tindakan ini tidak dapat dibatalkan.')">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn-danger btn-sm">Hapus Semua Riwayat</button>
+      </form>
+    <% } %>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>No. Referensi</th>
+          <th>Waktu</th>
+          <th>Jadwal / Sesi</th>
+          <th>Pelanggan</th>
+          <th>Layanan</th>
+          <th>Metode</th>
+          <th class="text-right">Total</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (transactions.length === 0) { %>
+          <tr>
+            <td colspan="9" class="muted">Belum ada riwayat transaksi.</td>
+          </tr>
+        <% } %>
+        <% transactions.forEach((t) => { %>
+          <tr>
+            <td><a href="/struk/<%= encodeURIComponent(t.kode_referensi) %>"><strong><%= t.kode_referensi %></strong></a></td>
+            <td><%= formatDateTime(t.tanggal) %></td>
+            <td>
+              <% if (t.tanggal_janji || t.sesi) { %>
+                <div><%= t.tanggal_janji ? formatDateOnly(t.tanggal_janji) : '-' %></div>
+                <small class="muted"><%= t.sesi || '' %></small>
+              <% } else { %>
+                <span class="muted">-</span>
+              <% } %>
+            </td>
+            <td><a href="/pelanggan/<%= encodeURIComponent(t.id_pelanggan) %>"><%= t.nama_pelanggan %></a></td>
+            <td><%= t.layanan_list || '-' %></td>
+            <td><%= t.metode_pembayaran %></td>
+            <td class="text-right"><a href="/struk/<%= encodeURIComponent(t.kode_referensi) %>"><%= formatRupiah(t.total_biaya) %></a></td>
+            <td><span class="badge badge-success"><%= t.status %></span></td>
+            <td class="actions-inline">
+              <a href="/struk/<%= encodeURIComponent(t.kode_referensi) %>" class="btn btn-secondary btn-sm">Struk</a>
+              <form method="POST" action="/transaksi/<%= encodeURIComponent(t.kode_referensi) %>/hapus" style="margin:0" onsubmit="return confirm('Yakin ingin menghapus transaksi ini?')">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="6">Total Transaksi: <%= count %></td>
+          <td class="text-right"><%= formatRupiah(totalSum) %></td>
+          <td></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

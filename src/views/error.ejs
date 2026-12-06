@@ -1,0 +1,15 @@
+<%- include('partials/header') %>
+
+<div class="card">
+  <h1><%= title %></h1>
+  <p class="alert alert-error"><%= message %></p>
+  <div class="actions-inline">
+    <% if (user) { %>
+      <a href="/transaksi" class="btn btn-primary">Kembali ke Daftar Transaksi</a>
+    <% } else { %>
+      <a href="/login" class="btn btn-primary">Ke Halaman Masuk</a>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/footer') %>
